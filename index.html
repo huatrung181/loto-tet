@@ -370,10 +370,10 @@ async function play(ids,text){
   if("speechSynthesis" in window)sysSay(text);
 }
 function voiceUI(){
-  const opts=[...(VO.idx?VO.idx.voices.map(v=>[v.id,`Giọng AI: ${v.name}`]):[]),["may","Giọng của máy"],["off","Tắt tiếng"]];
-  if(!opts.some(o=>o[0]===C.voice))C.voice=opts[0][0];
+  const opts=[...(VO.idx?VO.idx.voices.map(v=>[v.id,`Giọng ${v.name}`]):[]),["may","Giọng của máy"],["off","Tắt tiếng"]];
+  if(!C.voicePicked||!opts.some(o=>o[0]===C.voice))C.voice=opts[0][0];
   $("voice").innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");$("voice").value=C.voice;
-  $("vnote").textContent=C.voice==="may"?(VO.sysVoice?`Đang dùng giọng ${VO.sysVoice.name} của máy.`:"Máy này chưa có giọng tiếng Việt, số có thể bị đọc sai. Nên chọn giọng AI hoặc tự hô theo màn hình."):C.voice==="off"?"Đã tắt tiếng, người hô tự đọc theo màn hình.":"Giọng AI đã lưu sẵn trong trang, chơi không cần mạng.";
+  $("vnote").textContent=C.voice==="may"?(VO.sysVoice?`Đang dùng giọng ${VO.sysVoice.name} của máy.`:"Máy này chưa có giọng tiếng Việt, số có thể bị đọc sai. Nên chọn giọng Google hoặc tự hô theo màn hình."):C.voice==="off"?"Đã tắt tiếng, người hô tự đọc theo màn hình.":"Giọng đọc đã lưu sẵn trong trang, chơi không cần mạng.";
 }
 fetch("audio/index.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.voices))VO.idx=j}).catch(()=>{}).finally(voiceUI);
 function preload(){if(VO.idx&&VO.idx.voices.some(v=>v.id===C.voice))VO.idx.clips.forEach(id=>clip(id).catch(()=>{}))}
@@ -479,7 +479,7 @@ function stopAuto(){clearInterval(autoT);autoT=0;$("autoBtn").textContent="Tự 
 $("draw").addEventListener("click",()=>{actx();drawNum()});
 $("autoBtn").addEventListener("click",()=>{actx();if(autoT)return stopAuto();drawNum();autoT=setInterval(drawNum,C.speed*1000);$("autoBtn").textContent="Dừng tự động"});
 $("speed").addEventListener("change",e=>{C.speed=+e.target.value;saveC();if(autoT){clearInterval(autoT);autoT=setInterval(drawNum,C.speed*1000)}});
-$("voice").addEventListener("change",e=>{actx();C.voice=e.target.value;saveC();voiceUI();preload();try{speechSynthesis.cancel()}catch(err){}});
+$("voice").addEventListener("change",e=>{actx();C.voice=e.target.value;C.voicePicked=true;saveC();voiceUI();preload();try{speechSynthesis.cancel()}catch(err){}});
 $("repeat").addEventListener("click",()=>{actx();const n=C.called[C.called.length-1];if(n!=null)play(["again",`n${n}`],`${EXTRA.again} ${spoken(n)}`)});
 $("openRoom").addEventListener("click",()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);C.room=String(1000+a[0]%9000);saveC();startRoom();roomUI()});
 $("closeRoom").addEventListener("click",()=>{room&&room.close();room=null;C.room=null;saveC();roomUI()});

@@ -1,5 +1,5 @@
 // Lô tô Tết: keeps the game (and its AI voice clips) on the phone so it runs with no network.
-const CACHE = "loto-tet-v2";
+const CACHE = "loto-tet-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
 
 async function audioFiles() {
