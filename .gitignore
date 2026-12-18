@@ -1,0 +1,4 @@
+.azure-speech.env
+*.env
+__pycache__/
+to.jpg

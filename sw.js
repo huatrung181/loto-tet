@@ -1,9 +1,25 @@
-// Lô tô Tết: keeps the game on the phone so it runs with no network.
-const CACHE = "loto-tet-v1";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+// Lô tô Tết: keeps the game (and its AI voice clips) on the phone so it runs with no network.
+const CACHE = "loto-tet-v2";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
+
+async function audioFiles() {
+  try {
+    const r = await fetch("./audio/index.json", { cache: "no-store" });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return ["./audio/index.json", ...j.voices.flatMap((v) => j.clips.map((c) => `./audio/${v.id}/${c}.mp3`))];
+  } catch (e) {
+    return [];
+  }
+}
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(CORE);
+    // Voice clips are optional: cache what exists, never fail the install over them.
+    await Promise.allSettled((await audioFiles()).map((u) => c.add(u)));
+  })());
   self.skipWaiting();
 });
 
@@ -14,9 +30,11 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Serve from the phone first; refresh the copy in the background when online.
+// Same-origin files: serve from the phone first, refresh in the background when online.
+// Other hosts (the Supabase room) go straight to the network.
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       const net = fetch(e.request)
