@@ -1,0 +1,26 @@
+{
+  "_huong_dan": [
+    "Sửa câu ở đây rồi chạy: tools\\voice.cmd  (tạo lại giọng cho các câu đã đổi, xong thì đẩy lên GitHub).",
+    "{so} là chỗ đọc con số. Câu hô không có {so} thì số được đọc ở cuối câu.",
+    "Cách đọc số: {chu} = hai mươi tư, {tung_so} = hai bốn. 'so_ngan' dùng cho số không có cách đọc từng số (1 đến 10, 20, 30...).",
+    "Mỗi lần bốc số, máy chọn ngẫu nhiên một câu trong 'cau_ho'. Thêm bớt câu thoải mái."
+  ],
+  "so": "{chu}. {tung_so}.",
+  "so_ngan": "{chu}.",
+  "cau_ho": [
+    "Con số tiếp theo là {so}",
+    "Bà con dò kỹ nha, con số {so}",
+    "Ra rồi ra rồi, con số {so}",
+    "Ai đang chờ thì nghe nè, con số {so}",
+    "Lồng cầu quay đều, ra con số {so}",
+    "Xuân sang phơi phới, con số {so}",
+    "Cầm chắc tờ dò, con số {so}",
+    "Năm mới phát tài, con số {so}"
+  ],
+  "van_moi": "Ván mới bắt đầu rồi! Bà con cầm chắc tờ dò nha.",
+  "co_nguoi_kinh": "Có người báo kinh! Chờ người hô kiểm tra nha.",
+  "kinh_dung": "Kinh hợp lệ! Chúc mừng năm mới, phát tài phát lộc!",
+  "kinh_sai": "Chưa kinh đâu nha, mình chơi tiếp nào!",
+  "nhac_lai": "Nhắc lại, con số {so}",
+  "het_so": "Đã ra hết chín mươi số rồi."
+}

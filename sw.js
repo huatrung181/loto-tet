@@ -1,13 +1,15 @@
 // Lô tô Tết: keeps the game (and its AI voice clips) on the phone so it runs with no network.
-const CACHE = "loto-tet-v3";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
+// The hash after v4 is rewritten by tools/make_voice.py whenever the voice clips change.
+const CACHE = "loto-tet-v4-d093f1d6";
+const CORE = ["./", "./index.html", "./phrases.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
 
 async function audioFiles() {
   try {
     const r = await fetch("./audio/index.json", { cache: "no-store" });
     if (!r.ok) return [];
     const j = await r.json();
-    return ["./audio/index.json", ...j.voices.flatMap((v) => j.clips.map((c) => `./audio/${v.id}/${c}.mp3`))];
+    const ids = [...new Set(Object.values(j.clips))];
+    return ["./audio/index.json", ...j.voices.flatMap((v) => ids.map((c) => `./audio/${v.id}/${c}.mp3`))];
   } catch (e) {
     return [];
   }

@@ -195,6 +195,11 @@ footer a{color:var(--gold2)}
       </div>
       <div class="ctrl"><select id="voice" aria-label="Giọng đọc"></select></div>
       <p id="vnote" class="note" style="margin-top:10px"></p>
+      <details class="note" style="text-align:left;max-width:440px;margin:0 auto">
+        <summary style="cursor:pointer;min-height:32px">Câu hô đang dùng</summary>
+        <ul id="phUl" style="margin:6px 0;padding-left:1.2em"></ul>
+        <p>Mỗi lần bốc, máy chọn ngẫu nhiên một câu. Muốn đổi câu: sửa file phrases.json rồi chạy tools\voice.cmd để giọng đọc lại.</p>
+      </details>
 
       <div class="panel" style="text-align:left">
         <h3>Phòng chơi qua internet</h3>
@@ -333,15 +338,27 @@ function tkHTML(no,has,o={}){
    <div class="tkf"><span>Tờ số ${no} · ${s.name}</span>${o.status?`<span style="color:#c3121c">${o.status}</span>`:""}</div></div>`;
 }
 
-/* ---------- Vietnamese words + call lines (order matches tools/make_voice.py) ---------- */
+/* ---------- what the caller says: phrases.json (split exactly like tools/make_voice.py) ---------- */
 const D=["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
 function vi(n){if(n<10)return D[n];const t=Math.floor(n/10),u=n%10;const s=t===1?"mười":D[t]+" mươi";
   if(!u)return s;if(u===1)return s+(t===1?" một":" mốt");if(u===4)return s+(t===1?" bốn":" tư");if(u===5)return s+" lăm";return s+" "+D[u]}
-const spoken=n=>{const t=Math.floor(n/10),u=n%10;return vi(n)+(n>10&&u?`. ${D[t]} ${D[u]}`:"")};
-const CALLS=["Con số tiếp theo là","Bà con dò kỹ nha, con số","Ra rồi ra rồi, con số","Ai đang chờ thì nghe nè, con số","Lồng cầu quay đều, ra con số","Xuân sang phơi phới, con số","Cầm chắc tờ dò, con số","Năm mới phát tài, con số"];
-const EXTRA={start:"Ván mới bắt đầu rồi! Bà con cầm chắc tờ dò nha.",kinh:"Có người báo kinh! Chờ người hô kiểm tra nha.",ok:"Kinh hợp lệ! Chúc mừng năm mới, phát tài phát lộc!",no:"Chưa kinh đâu nha, mình chơi tiếp nào!",again:"Nhắc lại, con số",end:"Đã ra hết chín mươi số rồi."};
+const PH0={so:"{chu}. {tung_so}.",so_ngan:"{chu}.",cau_ho:["Con số tiếp theo là {so}","Bà con dò kỹ nha, con số {so}","Ra rồi ra rồi, con số {so}"],
+  van_moi:"Ván mới bắt đầu rồi! Bà con cầm chắc tờ dò nha.",co_nguoi_kinh:"Có người báo kinh! Chờ người hô kiểm tra nha.",kinh_dung:"Kinh hợp lệ! Chúc mừng năm mới, phát tài phát lộc!",
+  kinh_sai:"Chưa kinh đâu nha, mình chơi tiếp nào!",nhac_lai:"Nhắc lại, con số {so}",het_so:"Đã ra hết chín mươi số rồi."};
+let PH=PH0;
+function numText(n){const t=Math.floor(n/10),u=n%10,tung=n>10&&u?`${D[t]} ${D[u]}`:"";return (tung?PH.so:PH.so_ngan).replaceAll("{chu}",vi(n)).replaceAll("{tung_so}",tung).trim()}
+function splitSo(p){if(!p.includes("{so}"))p+=" {so}";const i=p.indexOf("{so}");return [p.slice(0,i).trim(),p.slice(i+4).replaceAll("{so}","").trim()]}
+function segs(p,n){if(n==null){const s=String(p||"").trim();return s?[s]:[]}const [b,a]=splitSo(p);return [b,numText(n),a].filter(Boolean)}
+const shown=(p,n)=>{const [b,a]=splitSo(p);return [b,String(n),a].filter(Boolean).join(" ")};
+function phraseList(){
+  const ul=$("phUl");ul.textContent="";
+  PH.cau_ho.forEach(p=>{const li=document.createElement("li");li.textContent=p;ul.append(li)});
+}
+fetch("phrases.json").then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&Array.isArray(j.cau_ho)&&j.cau_ho.length){const x={};for(const k in PH0)x[k]=typeof j[k]===typeof PH0[k]?j[k]:PH0[k];x.cau_ho=j.cau_ho.filter(s=>typeof s==="string"&&s.trim());PH=x}
+}).catch(()=>{}).finally(phraseList);
 
-/* ---------- voice: AI clips (Azure, pre-made) or the phone's own voice ---------- */
+/* ---------- voice: pre-made clips (Edge / Google) or the phone's own voice ---------- */
 const VO={idx:null,ctx:null,buf:{},src:[],sysVoice:null};
 let C=load("loto2-caller",{});
 C={called:[],game:rid(8),speed:9,voice:"",room:null,claims:[],...C};
@@ -356,9 +373,10 @@ async function clip(id){
 function pickSys(){try{VO.sysVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch(e){}}
 if("speechSynthesis" in window){pickSys();speechSynthesis.addEventListener?.("voiceschanged",()=>{pickSys();voiceUI()})}
 function sysSay(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="vi-VN";if(VO.sysVoice)u.voice=VO.sysVoice;u.rate=.92;speechSynthesis.speak(u)}catch(e){}}
-async function play(ids,text){
-  if(C.voice==="off")return;
-  if(VO.idx&&VO.idx.voices.some(v=>v.id===C.voice)){
+async function say(texts){
+  if(C.voice==="off"||!texts.length)return;
+  const ids=VO.idx&&VO.idx.voices.some(v=>v.id===C.voice)?texts.map(t=>VO.idx.clips[t]):null;
+  if(ids&&ids.every(Boolean)){
     try{
       const bufs=await Promise.all(ids.map(clip)),ctx=actx();
       VO.src.forEach(s=>{try{s.stop()}catch(e){}});VO.src=[];
@@ -367,7 +385,7 @@ async function play(ids,text){
       return;
     }catch(e){}
   }
-  if("speechSynthesis" in window)sysSay(text);
+  if("speechSynthesis" in window)sysSay(texts.join(" "));
 }
 function voiceUI(){
   const opts=[...(VO.idx?VO.idx.voices.map(v=>[v.id,`Giọng ${v.name}`]):[]),["may","Giọng của máy"],["off","Tắt tiếng"]];
@@ -375,8 +393,8 @@ function voiceUI(){
   $("voice").innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");$("voice").value=C.voice;
   $("vnote").textContent=C.voice==="may"?(VO.sysVoice?`Đang dùng giọng ${VO.sysVoice.name} của máy.`:"Máy này chưa có giọng tiếng Việt, số có thể bị đọc sai. Nên chọn giọng Google hoặc tự hô theo màn hình."):C.voice==="off"?"Đã tắt tiếng, người hô tự đọc theo màn hình.":"Giọng đọc đã lưu sẵn trong trang, chơi không cần mạng.";
 }
-fetch("audio/index.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.voices))VO.idx=j}).catch(()=>{}).finally(voiceUI);
-function preload(){if(VO.idx&&VO.idx.voices.some(v=>v.id===C.voice))VO.idx.clips.forEach(id=>clip(id).catch(()=>{}))}
+fetch("audio/index.json").then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.voices)&&j.clips&&typeof j.clips==="object")VO.idx=j}).catch(()=>{}).finally(()=>{voiceUI();if(location.hash==="#ho")preload()});
+function preload(){if(VO.idx&&VO.idx.voices.some(v=>v.id===C.voice))[...new Set(Object.values(VO.idx.clips))].forEach(id=>clip(id).catch(()=>{}))}
 
 /* ---------- realtime room over Supabase Realtime (broadcast only, no tables) ---------- */
 const SB_REF="ffuetpurxlhfuiohcqnw";
@@ -451,8 +469,9 @@ setInterval(()=>{if(room){pushState();roomUI()}},20000);
 function claim(no,fromPlayer){
   const set=new Set(C.called),wins=winRows(no,n=>set.has(n)),ok=wins.length>0;
   const d=new Date();C.claims.push({no,ok,time:`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`});C.claims=C.claims.slice(-20);saveC();
-  if(fromPlayer){stopAuto();play(["kinh",ok?"ok":"no"],EXTRA.kinh+" "+(ok?EXTRA.ok:EXTRA.no))}
-  else play([ok?"ok":"no"],ok?EXTRA.ok:EXTRA.no);
+  const verdict=segs(ok?PH.kinh_dung:PH.kinh_sai);
+  if(fromPlayer){stopAuto();say([...segs(PH.co_nguoi_kinh),...verdict])}
+  else say(verdict);
   room&&room.send("verdict",{g:C.game,no,ok});
   showCheck(no);drawCaller();
 }
@@ -467,10 +486,10 @@ function drawNum(){
   if(rolling||C.called.length>=90)return;
   const set=new Set(C.called),left=[];for(let n=1;n<=90;n++)if(!set.has(n))left.push(n);
   const a=new Uint32Array(1);crypto.getRandomValues(a);const n=left[a[0]%left.length];
-  const k=Math.floor(Math.random()*CALLS.length);
-  const finish=()=>{rolling=false;$("ball").classList.remove("roll");C.called.push(n);C.line=`${CALLS[k]} ${n}`;saveC();drawCaller();$("bw").textContent=C.line;
-    play([`p${k}`,`n${n}`],`${CALLS[k]} ${spoken(n)}`);pushState();
-    if(C.called.length>=90){stopAuto();$("bw").textContent="Đã ra hết 90 số";setTimeout(()=>play(["end"],EXTRA.end),3500)}};
+  const p=PH.cau_ho[Math.floor(Math.random()*PH.cau_ho.length)];
+  const finish=()=>{rolling=false;$("ball").classList.remove("roll");C.called.push(n);C.line=shown(p,n);saveC();drawCaller();$("bw").textContent=C.line;
+    say(segs(p,n));pushState();
+    if(C.called.length>=90){stopAuto();$("bw").textContent="Đã ra hết 90 số";setTimeout(()=>say(segs(PH.het_so)),3500)}};
   if(rm.matches)return finish();
   rolling=true;$("ball").classList.add("roll");let i=0;
   const iv=setInterval(()=>{$("bn").textContent=left[Math.floor(Math.random()*left.length)];if(++i>9){clearInterval(iv);finish()}},65);
@@ -480,7 +499,7 @@ $("draw").addEventListener("click",()=>{actx();drawNum()});
 $("autoBtn").addEventListener("click",()=>{actx();if(autoT)return stopAuto();drawNum();autoT=setInterval(drawNum,C.speed*1000);$("autoBtn").textContent="Dừng tự động"});
 $("speed").addEventListener("change",e=>{C.speed=+e.target.value;saveC();if(autoT){clearInterval(autoT);autoT=setInterval(drawNum,C.speed*1000)}});
 $("voice").addEventListener("change",e=>{actx();C.voice=e.target.value;C.voicePicked=true;saveC();voiceUI();preload();try{speechSynthesis.cancel()}catch(err){}});
-$("repeat").addEventListener("click",()=>{actx();const n=C.called[C.called.length-1];if(n!=null)play(["again",`n${n}`],`${EXTRA.again} ${spoken(n)}`)});
+$("repeat").addEventListener("click",()=>{actx();const n=C.called[C.called.length-1];if(n!=null)say(segs(PH.nhac_lai,n))});
 $("openRoom").addEventListener("click",()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);C.room=String(1000+a[0]%9000);saveC();startRoom();roomUI()});
 $("closeRoom").addEventListener("click",()=>{room&&room.close();room=null;C.room=null;saveC();roomUI()});
 $("chkChips").addEventListener("click",e=>{const b=e.target.closest("[data-chk]");if(b){actx();claim(+b.dataset.chk,false)}});
@@ -490,7 +509,7 @@ $("reset").addEventListener("click",e=>{
   if(!armed){b.textContent="Bấm lần nữa để xóa hết số, bắt đầu ván mới";armed=setTimeout(()=>{armed=0;b.textContent="Ván mới"},3500);return}
   clearTimeout(armed);armed=0;b.textContent="Ván mới";stopAuto();actx();
   C.called=[];C.line="";C.claims=[];C.game=rid(8);saveC();drawCaller();$("bw").textContent="Ván mới. Bấm Bốc số để bắt đầu";$("chkOut").innerHTML="";
-  play(["start"],EXTRA.start);pushState();
+  say(segs(PH.van_moi));pushState();
 });
 
 /* =================== PLAYER =================== */

@@ -3,3 +3,4 @@
 __pycache__/
 to.jpg
 node_modules/
+.venv/
