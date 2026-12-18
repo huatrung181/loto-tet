@@ -1,6 +1,14 @@
 {
  "voices": [
   {
+   "id": "nu",
+   "name": "Hoài My (nữ)"
+  },
+  {
+   "id": "nam",
+   "name": "Nam Minh (nam)"
+  },
+  {
    "id": "gg",
    "name": "Google (nữ)"
   }

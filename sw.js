@@ -1,6 +1,6 @@
 // Lô tô Tết: keeps the game (and its AI voice clips) on the phone so it runs with no network.
-// The hash after v4 is rewritten by tools/make_voice.py whenever the voice clips change.
-const CACHE = "loto-tet-v4-d093f1d6";
+// The hash after the version is rewritten by tools/make_voice.py whenever the voice clips change.
+const CACHE = "loto-tet-v5-2bbef523";
 const CORE = ["./", "./index.html", "./phrases.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
 
 async function audioFiles() {

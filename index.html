@@ -368,7 +368,12 @@ async function clip(id){
   const k=C.voice+"/"+id;if(VO.buf[k])return VO.buf[k];
   const res=await fetch(`audio/${C.voice}/${id}.mp3`);if(!res.ok)throw new Error(res.status);
   const ab=await res.arrayBuffer();
-  return VO.buf[k]=await new Promise((ok,no)=>actx().decodeAudioData(ab,ok,no));
+  const b=await new Promise((ok,no)=>actx().decodeAudioData(ab,ok,no));
+  // Edge pads clips with silence; find where the voice starts and ends so joined lines flow.
+  const d=b.getChannelData(0),th=.004;let i=0,j=d.length-1;
+  while(i<j&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;
+  const pad=.12*b.sampleRate,s0=Math.max(0,i-pad),s1=Math.min(d.length,j+pad);
+  return VO.buf[k]={b,off:s0/b.sampleRate,len:Math.max(.05,(s1-s0)/b.sampleRate)};
 }
 function pickSys(){try{VO.sysVoice=speechSynthesis.getVoices().find(v=>/^vi/i.test(v.lang))||null}catch(e){}}
 if("speechSynthesis" in window){pickSys();speechSynthesis.addEventListener?.("voiceschanged",()=>{pickSys();voiceUI()})}
@@ -381,7 +386,7 @@ async function say(texts){
       const bufs=await Promise.all(ids.map(clip)),ctx=actx();
       VO.src.forEach(s=>{try{s.stop()}catch(e){}});VO.src=[];
       let t=ctx.currentTime+.05;
-      for(const b of bufs){const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(t);VO.src.push(s);t+=b.duration+.06}
+      for(const c of bufs){const s=ctx.createBufferSource();s.buffer=c.b;s.connect(ctx.destination);s.start(t,c.off,c.len);VO.src.push(s);t+=c.len+.18}
       return;
     }catch(e){}
   }
