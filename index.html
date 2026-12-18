@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lô tô Tết</title>
+<meta name="claude:search" content="Trò chơi lô tô ngày Tết chạy trên điện thoại, không cần mạng, không cần Bluetooth. Một máy làm người hô: bốc số từ 1 đến 90, đọc to bằng giọng tiếng Việt, kiểm tra người kinh theo mã tờ. Các máy khác làm người chơi: nhận tờ dò lô tô 9 hàng nhiều màu, chạm để đánh dấu, máy báo kinh khi đủ 5 số một hàng. Giống bingo, lô tô hội chợ.">
+<meta name="theme-color" content="#a8141d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lô tô Tết">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#a8141d,#2a070a);--bg2:light-dark(#8a0e16,#1c0406);
+--on:#fff3d6;--gold:#f3c04a;--gold2:#ffd977;
+--panel:light-dark(#fffaf0,#1f1311);--ink:light-dark(#2a1a12,#f6e7cf);--soft:light-dark(#6b5444,#c9b29a);
+--red:light-dark(#b3141d,#ff8a78);--line:light-dark(#ecd9b8,#4a2c24);
+--f:"Be Vietnam Pro","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--on);font:16px/1.5 var(--f);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg2);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) max(5vw,16px) 8px}
+.bar a{color:var(--gold);font-weight:900;font-size:20px;text-decoration:none}
+.bar a:focus-visible,:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+#off{margin-left:auto;font-size:13px;opacity:.85}
+h1{font:900 clamp(38px,6vw,60px)/1.02 var(--f);color:var(--gold);margin:0 0 10px;letter-spacing:-.01em}
+h2{font:800 clamp(22px,3vw,28px)/1.15 var(--f);margin:0 0 8px}
+h3{font:800 18px/1.2 var(--f);margin:0 0 10px;color:var(--gold2)}
+p{margin:0 0 12px}
+button,select,input{font:inherit}
+button{min-height:46px;padding:0 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--panel);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.gold{background:var(--gold);color:#7a0b12;box-shadow:0 4px 0 #b8861f}
+.gold:active{transform:translateY(2px);box-shadow:0 2px 0 #b8861f}
+.ghost{background:transparent;color:var(--on);border:1.5px solid color-mix(in srgb,var(--gold) 60%,transparent)}
+input,select{height:46px;font-size:16px;padding:0 12px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--gold) 60%,transparent);background:var(--bg2);color:var(--on)}
+input{text-transform:uppercase;letter-spacing:.08em}
+input::placeholder{text-transform:none;letter-spacing:0;color:color-mix(in srgb,var(--on) 55%,transparent)}
+.row-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+[hidden]{display:none!important}
+
+/* home */
+.lead{font-size:18px;max-width:60ch}
+.roles{display:grid;gap:18px;margin-top:22px}
+@media(min-width:760px){.roles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.role{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--panel);color:var(--ink);border-radius:20px;padding:20px;text-decoration:none;border:2px solid var(--gold);box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.role h2{color:var(--red)}
+.role p{margin:0;color:var(--soft)}
+.role .go{display:inline-block;margin-top:10px;font-weight:800;color:var(--red)}
+.mini{width:118px}
+.mini .tk{padding:6px;border-radius:8px}
+.mini .c{font-size:9px;height:14px;border-radius:2px}
+.mini .grid{gap:1px}.mini .r{gap:1px}
+.steps{background:var(--bg2)}
+.steps ol{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:s}
+@media(min-width:760px){.steps ol{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px}
+.steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--gold);color:#7a0b12;font-weight:900;display:grid;place-items:center;font-size:20px}
+foot,footer{display:block;font-size:14px;opacity:.85}
+footer a{color:var(--gold2)}
+
+/* ball */
+.ball{--s:min(58vw,230px);width:var(--s);height:var(--s);border-radius:50%;margin:0 auto;display:grid;place-items:center;
+ background:radial-gradient(circle at 34% 30%,#fff 0 10%,#ffe9a8 24%,#f3c04a 55%,#b8861f 100%);box-shadow:0 18px 34px rgba(0,0,0,.35),inset -10px -14px 24px rgba(120,60,0,.35)}
+.ball span{width:64%;height:64%;border-radius:50%;background:#fffaf0;display:grid;place-items:center;font:900 calc(var(--s)*.34)/1 var(--f);color:#a8141d;box-shadow:inset 0 3px 8px rgba(0,0,0,.18)}
+.ball.roll span{animation:wob .12s linear infinite alternate}
+@keyframes wob{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.mini-ball{--s:96px}
+
+/* caller */
+.caller{display:grid;gap:clamp(18px,3vw,36px);align-items:start}
+@media(min-width:900px){.caller{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.stage{text-align:center}
+#bw{font-size:19px;font-weight:700;color:var(--gold2);min-height:2.4em;margin:16px 0 4px}
+#cnt{font-size:15px;opacity:.85}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+#draw{min-width:min(100%,280px);height:64px;font-size:22px}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--gold)}
+#vnote{font-size:14px;opacity:.85;margin-top:10px}
+#recent{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;min-height:46px}
+#recent b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--panel);color:var(--red);font-size:18px}
+#recent b:first-child{background:var(--gold);color:#7a0b12}
+#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+#board i{font-style:normal;aspect-ratio:1;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--on) 10%,transparent);font-weight:700;font-size:clamp(12px,2.2vw,16px);color:color-mix(in srgb,var(--on) 55%,transparent)}
+#board i.on{background:var(--panel);color:var(--red)}
+#board i.last{background:var(--gold);color:#7a0b12;outline:2px solid #fff}
+.panel{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(16px,3vw,26px);border:2px solid var(--gold)}
+.panel h3{color:var(--red)}
+.panel input{background:#fff;color:#2a1a12;border-color:var(--line)}
+:root[data-theme=dark] .panel input{background:#2a1b18;color:var(--ink)}
+.panel .gold{box-shadow:0 4px 0 #b8861f}
+#chkOut{margin-top:14px}
+.verdict{font-size:20px;font-weight:800;margin:0 0 10px}
+.verdict.ok{color:#0f7a3c}:root[data-theme=dark] .verdict.ok{color:#5fd68f}
+.verdict.no{color:var(--red)}
+#reset{margin-top:18px}
+
+/* ticket */
+.tk{--paper:#c9ebb8;background:var(--paper);color:#1b1b1b;border-radius:14px;padding:clamp(8px,2vw,14px);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.tkh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:8px;font-size:15px}
+.tkh b{font-size:17px;letter-spacing:.06em}
+.tkh .st{font-weight:700;color:#8a0e16}
+.tkh button{margin-left:auto;min-height:38px;padding:0 12px;background:rgba(0,0,0,.08);color:#1b1b1b;font-size:14px}
+.grid{display:grid;gap:3px}
+.r{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;border-radius:6px}
+.r.gap{margin-top:8px}
+.r.win{outline:3px solid #a8141d;outline-offset:1px}
+.r.wait .c:not(.m):not(.e){box-shadow:inset 0 0 0 2px #a8141d}
+.c{height:clamp(36px,9vw,48px);display:grid;place-items:center;border-radius:5px;background:rgba(255,255,255,.72);font:800 clamp(16px,4.4vw,22px)/1 var(--f);color:#1b1b1b;padding:0;min-height:0;border:0;position:relative}
+.c.e{background:rgba(0,0,0,.07)}
+.c.m{color:#fff;background:radial-gradient(circle at 40% 35%,#ff6b5e 0,#c3121c 55%,#7d0a10 100%)}
+.c.hit{background:#a8141d;color:#fff}
+.tks{display:grid;gap:18px}
+@media(min-width:900px){.tks.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#pst{font-weight:700;color:var(--gold2);min-height:1.5em;font-size:17px}
+.pact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#pcodeF{margin-top:12px}
+
+/* kinh overlay */
+#kinh{position:fixed;inset:0;z-index:20;background:rgba(40,4,6,.82);display:grid;place-items:center;padding:20px}
+#kinh .box{background:var(--panel);color:var(--ink);border-radius:22px;border:3px solid var(--gold);padding:26px;max-width:460px;width:100%;text-align:center}
+#kinh .big{font:900 clamp(64px,18vw,110px)/1 var(--f);color:var(--red);margin:0 0 8px}
+#kinh .code{font:900 34px/1.1 var(--f);letter-spacing:.12em;color:var(--ink);background:var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}
+#kinh .box.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ball.roll span,#kinh .box.pop{animation:none}}
+</style>
+</head>
+<body>
+<nav class="bar"><a href="#">Lô tô Tết</a><span id="off">Đang chuẩn bị chế độ không cần mạng…</span></nav>
+
+<!-- HOME -->
+<section id="v-home">
+  <div class="band"><div class="wrap">
+    <h1>Lô tô Tết</h1>
+    <p class="lead">Cả nhà chơi lô tô trên điện thoại, không cần mạng, không cần Bluetooth. Một người làm người hô, mọi người khác dò trên tờ của mình như ngoài hội chợ.</p>
+    <div class="roles">
+      <a class="role" href="#ho">
+        <div class="ball mini-ball" aria-hidden="true"><span>27</span></div>
+        <div><h2>Người hô</h2><p>Bốc số từ 1 đến 90, máy đọc to bằng tiếng Việt, kiểm tra ai kinh thật.</p><span class="go">Làm người hô →</span></div>
+      </a>
+      <a class="role" href="#choi">
+        <div class="mini" id="miniTk" aria-hidden="true"></div>
+        <div><h2>Người chơi</h2><p>Nhận tờ dò, nghe số rồi chạm để đánh dấu. Đủ 5 số một hàng là kinh.</p><span class="go">Nhận tờ dò →</span></div>
+      </a>
+    </div>
+  </div></div>
+  <div class="band steps"><div class="wrap">
+    <h3>Cách chơi không cần mạng</h3>
+    <ol>
+      <li><p>Mở trang này một lần khi còn mạng. Trang tự lưu vào máy, sau đó tắt mạng vẫn chơi được. Nên chọn <b>Thêm vào Màn hình chính</b>.</p></li>
+      <li><p>Một người chọn <b>Người hô</b>, mở to âm lượng hoặc cắm loa.</p></li>
+      <li><p>Mọi người chọn <b>Người chơi</b>, mỗi người lấy một hoặc vài tờ dò rồi chạm vào số nghe được.</p></li>
+      <li><p>Ai đủ 5 số trên một hàng thì hô <b>Kinh!</b> và đọc mã tờ. Người hô nhập mã để kiểm tra.</p></li>
+    </ol>
+  </div></div>
+  <footer class="band"><div class="wrap"><p>Trò chơi gia đình, không dùng tiền thật. Cùng nhà với <a href="https://huatrung181.github.io/gieo-que-tet/">Gieo quẻ đầu năm</a>.</p></div></footer>
+</section>
+
+<!-- CALLER -->
+<section id="v-ho" hidden>
+  <div class="band"><div class="wrap caller">
+    <div class="stage">
+      <div class="ball" id="ball"><span id="bn">–</span></div>
+      <p id="bw">Bấm Bốc số để bắt đầu ván</p>
+      <p id="cnt">Đã ra 0/90 số</p>
+      <div class="ctrl">
+        <button id="draw" class="gold" type="button">Bốc số</button>
+      </div>
+      <div class="ctrl">
+        <button id="autoBtn" class="ghost" type="button">Tự động bốc</button>
+        <select id="speed" aria-label="Thời gian giữa hai số">
+          <option value="6">Mỗi 6 giây</option><option value="9" selected>Mỗi 9 giây</option><option value="13">Mỗi 13 giây</option>
+        </select>
+        <button id="repeat" class="ghost" type="button">Đọc lại</button>
+      </div>
+      <div class="ctrl"><label class="chk" for="voice"><input type="checkbox" id="voice" checked>Đọc số bằng giọng nói</label></div>
+      <p id="vnote"></p>
+    </div>
+    <div>
+      <h3>Số vừa ra</h3>
+      <div id="recent"></div>
+      <h3>Bảng số</h3>
+      <div id="board"></div>
+      <div class="panel" style="margin-top:22px">
+        <h3>Kiểm tra kinh</h3>
+        <form id="chkF" class="row-f">
+          <input id="code" maxlength="8" placeholder="Mã tờ, ví dụ K7MP2Q" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="gold" type="submit">Kiểm tra</button>
+        </form>
+        <div id="chkOut"></div>
+      </div>
+      <button id="reset" class="ghost" type="button">Ván mới</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- PLAYER -->
+<section id="v-choi" hidden>
+  <div class="band"><div class="wrap">
+    <p id="pst"></p>
+    <div id="tks" class="tks"></div>
+    <div class="pact">
+      <button id="addT" class="ghost" type="button">Lấy thêm tờ</button>
+      <button id="newT" class="ghost" type="button">Đổi tờ khác</button>
+      <button id="clearM" class="ghost" type="button">Xóa dấu, chơi ván mới</button>
+    </div>
+    <form id="pcodeF" class="row-f">
+      <input id="pcode" maxlength="8" placeholder="Có mã tờ? Nhập vào đây" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="ghost" type="submit">Dùng tờ này</button>
+    </form>
+    <p id="perr" style="margin-top:8px"></p>
+  </div></div>
+</section>
+
+<div id="kinh" hidden role="dialog" aria-modal="true" aria-labelledby="kinhT">
+  <div class="box">
+    <p class="big" id="kinhT">KINH!</p>
+    <p id="kinhRow"></p>
+    <p>Hô to lên và đọc mã tờ cho người hô kiểm tra:</p>
+    <div class="code" id="kinhCode"></div>
+    <button id="kinhOk" class="gold" type="button">Tiếp tục dò</button>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const rm=matchMedia("(prefers-reduced-motion: reduce)");
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- ticket from code (same code => same ticket on every device) ---------- */
+const AL="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const norm=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const valid=c=>c.length===6&&[...c].every(ch=>AL.includes(ch));
+function newCode(){const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>AL[x%AL.length]).join("")}
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const PAPER=["#c9ebb8","#f8c9d4","#fbe496","#bfe0f5","#dccdf3"];
+const TK={};
+function ticket(code){
+  if(TK[code])return TK[code];
+  const r=rng(hash(code));
+  const pools=[...Array(9)].map((_,c)=>{const lo=c?c*10:1,hi=c===8?90:c*10+9,a=[];for(let n=lo;n<=hi;n++)a.push(n);
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a});
+  const ptr=Array(9).fill(0),rows=[];
+  for(let b=0;b<3;b++){
+    let g=null,cnt=null;
+    for(let t=0;t<400&&!g;t++){
+      cnt=Array(9).fill(1);let ex=6;
+      while(ex){const c=Math.floor(r()*9);if(cnt[c]<3){cnt[c]++;ex--}}
+      const key=[...Array(9)].map(()=>r());
+      const order=[...Array(9).keys()].sort((x,y)=>cnt[y]-cnt[x]||key[x]-key[y]);
+      const gg=[0,1,2].map(()=>Array(9).fill(false)),rc=[0,0,0];let ok=true;
+      for(const c of order){
+        const rk=[r(),r(),r()];
+        const cand=[0,1,2].filter(i=>rc[i]<5).sort((x,y)=>rc[x]-rc[y]||rk[x]-rk[y]);
+        if(cand.length<cnt[c]){ok=false;break}
+        for(const i of cand.slice(0,cnt[c])){gg[i][c]=true;rc[i]++}
+      }
+      if(ok&&rc.every(x=>x===5))g=gg;
+    }
+    const br=[0,1,2].map(()=>Array(9).fill(null));
+    for(let c=0;c<9;c++){
+      const nums=pools[c].slice(ptr[c],ptr[c]+cnt[c]).sort((x,y)=>x-y);ptr[c]+=cnt[c];
+      let k=0;for(let i=0;i<3;i++)if(g[i][c])br[i][c]=nums[k++];
+    }
+    rows.push(...br);
+  }
+  return TK[code]={rows,paper:PAPER[hash(code)%PAPER.length]};
+}
+const rowNums=row=>row.filter(n=>n!=null);
+
+function tkHTML(code,isOn,opt={}){
+  const t=ticket(code);
+  return `<div class="tk" style="--paper:${t.paper}"><div class="tkh"><span>Mã tờ <b>${code}</b></span>${opt.status?`<span class="st">${opt.status}</span>`:""}${opt.remove?`<button type="button" data-rm="${code}">Bỏ tờ</button>`:""}</div>
+  <div class="grid">${t.rows.map((row,i)=>{const nums=rowNums(row),got=nums.filter(isOn).length;
+    return `<div class="r${i%3===0&&i?" gap":""}${got===5?" win":""}${opt.wait&&got===4?" wait":""}">${row.map(n=>n==null?`<span class="c e"></span>`:
+      opt.tap?`<button type="button" class="c${isOn(n)?" m":""}" data-n="${n}" data-code="${code}" aria-pressed="${isOn(n)}">${n}</button>`:`<span class="c${isOn(n)?" hit":""}">${n}</span>`).join("")}</div>`}).join("")}</div></div>`;
+}
+
+/* ---------- Vietnamese number words ---------- */
+const D=["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
+function vi(n){if(n<10)return D[n];const t=Math.floor(n/10),u=n%10;const s=t===1?"mười":D[t]+" mươi";
+  if(!u)return s;if(u===1)return s+(t===1?" một":" mốt");if(u===4)return s+(t===1?" bốn":" tư");if(u===5)return s+" lăm";return s+" "+D[u]}
+const CALLS=["Con số tiếp theo là","Bà con dò kỹ nha, con số","Ra rồi ra rồi, con số","Ai đang chờ thì nghe nè, con số","Lồng cầu quay đều, ra con số","Xuân sang phơi phới, con số","Cầm chắc tờ dò, con số","Năm mới phát tài, con số"];
+
+/* ---------- speech ---------- */
+let viVoice=null;
+function pickVoice(){
+  try{const vs=speechSynthesis.getVoices();viVoice=vs.find(v=>/^vi/i.test(v.lang))||null;
+    $("vnote").textContent=!vs.length?"":viVoice?`Giọng đọc: ${viVoice.name}`:"Máy này chưa có giọng đọc tiếng Việt, số có thể bị đọc sai giọng. Bạn có thể tắt giọng nói và tự hô theo màn hình."}catch(e){}
+}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.addEventListener?.("voiceschanged",pickVoice);setTimeout(pickVoice,1200)}
+else $("vnote").textContent="Trình duyệt này không đọc được giọng nói. Hãy tự hô theo số trên màn hình.";
+function say(text){
+  if(!$("voice").checked||!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="vi-VN";if(viVoice)u.voice=viVoice;u.rate=.92;speechSynthesis.speak(u)}catch(e){}
+}
+
+/* ---------- keep screen awake ---------- */
+let wl=null;
+async function awake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible"&&location.hash.length>1&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
+document.addEventListener("visibilitychange",awake);
+
+/* ---------- caller ---------- */
+let C=load("loto-caller",{called:[],speed:9,voice:true,line:""});
+if(!Array.isArray(C.called))C.called=[];
+let autoT=0,rolling=false;
+$("board").innerHTML=Array.from({length:90},(_,i)=>`<i id="b${i+1}">${i+1}</i>`).join("");
+function drawCaller(){
+  const set=new Set(C.called),last=C.called[C.called.length-1];
+  for(let n=1;n<=90;n++){const el=$("b"+n);el.className=n===last?"on last":set.has(n)?"on":""}
+  $("bn").textContent=last??"–";
+  $("cnt").textContent=`Đã ra ${C.called.length}/90 số`;
+  $("recent").innerHTML=C.called.slice(-8).reverse().map(n=>`<b>${n}</b>`).join("");
+  if(last!=null&&C.line)$("bw").textContent=C.line;
+  $("draw").disabled=C.called.length>=90;
+  $("speed").value=String(C.speed);$("voice").checked=C.voice!==false;
+}
+function line(n){const p=CALLS[Math.floor(Math.random()*CALLS.length)];const t=Math.floor(n/10),u=n%10;
+  return {show:`${p} ${n}`,speak:`${p} ${vi(n)}${n>10&&u?`. ${D[t]} ${D[u]}`:""}`}}
+function drawNum(){
+  if(rolling||C.called.length>=90)return;
+  const left=[];const set=new Set(C.called);for(let n=1;n<=90;n++)if(!set.has(n))left.push(n);
+  const a=new Uint32Array(1);crypto.getRandomValues(a);const n=left[a[0]%left.length];
+  const finish=()=>{rolling=false;$("ball").classList.remove("roll");C.called.push(n);const l=line(n);C.line=l.show;save("loto-caller",C);drawCaller();$("bw").textContent=l.show;say(l.speak);
+    if(C.called.length>=90){stopAuto();$("bw").textContent="Đã ra hết 90 số"}};
+  if(rm.matches)return finish();
+  rolling=true;$("ball").classList.add("roll");let k=0;
+  const iv=setInterval(()=>{$("bn").textContent=left[Math.floor(Math.random()*left.length)];if(++k>9){clearInterval(iv);finish()}},65);
+}
+function stopAuto(){clearInterval(autoT);autoT=0;$("autoBtn").textContent="Tự động bốc"}
+$("draw").addEventListener("click",()=>{drawNum()});
+$("autoBtn").addEventListener("click",()=>{
+  if(autoT)return stopAuto();
+  drawNum();autoT=setInterval(drawNum,C.speed*1000);$("autoBtn").textContent="Dừng tự động";
+});
+$("speed").addEventListener("change",e=>{C.speed=+e.target.value;save("loto-caller",C);if(autoT){clearInterval(autoT);autoT=setInterval(drawNum,C.speed*1000)}});
+$("voice").addEventListener("change",e=>{C.voice=e.target.checked;save("loto-caller",C);if(!C.voice)try{speechSynthesis.cancel()}catch(err){}});
+$("repeat").addEventListener("click",()=>{const n=C.called[C.called.length-1];if(n!=null){const t=Math.floor(n/10),u=n%10;say(`Nhắc lại, con số ${vi(n)}${n>10&&u?`. ${D[t]} ${D[u]}`:""}`)}});
+let armed=0;
+$("reset").addEventListener("click",e=>{
+  const b=e.currentTarget;
+  if(!armed){b.textContent="Bấm lần nữa để xóa hết số và bắt đầu ván mới";armed=setTimeout(()=>{armed=0;b.textContent="Ván mới"},3500);return}
+  clearTimeout(armed);armed=0;b.textContent="Ván mới";stopAuto();
+  C.called=[];C.line="";save("loto-caller",C);drawCaller();$("bw").textContent="Ván mới. Bấm Bốc số để bắt đầu";$("chkOut").innerHTML="";
+});
+$("chkF").addEventListener("submit",e=>{
+  e.preventDefault();
+  const code=norm($("code").value),out=$("chkOut");
+  if(!valid(code)){out.innerHTML=`<p class="verdict no">Mã tờ gồm 6 ký tự, ví dụ K7MP2Q.</p>`;return}
+  const set=new Set(C.called),t=ticket(code);
+  const rows=t.rows.map((row,i)=>({i,nums:rowNums(row)})).map(r=>({...r,miss:r.nums.filter(n=>!set.has(n))}));
+  const wins=rows.filter(r=>!r.miss.length);
+  let msg;
+  if(wins.length){msg=`<p class="verdict ok">Kinh hợp lệ! ${wins.map(r=>`Hàng ${r.i+1}: ${r.nums.join(" · ")}`).join("<br>")}</p>`;say("Kinh hợp lệ. Chúc mừng năm mới")}
+  else{const best=rows.slice().sort((a,b)=>a.miss.length-b.miss.length)[0];
+    msg=`<p class="verdict no">Chưa kinh. Hàng gần nhất là hàng ${best.i+1}, còn thiếu ${best.miss.join(", ")}.</p>`}
+  out.innerHTML=msg+tkHTML(code,n=>set.has(n));
+});
+
+/* ---------- player ---------- */
+let P=load("loto-player",{tickets:[]});
+if(!Array.isArray(P.tickets))P.tickets=[];
+P.tickets=P.tickets.filter(t=>t&&valid(t.code)).map(t=>({code:t.code,marks:Array.isArray(t.marks)?t.marks.filter(Number.isInteger):[],seen:Array.isArray(t.seen)?t.seen:[]}));
+function ensureTicket(){if(!P.tickets.length)P.tickets.push({code:newCode(),marks:[],seen:[]})}
+function drawPlayer(){
+  ensureTicket();
+  const waits=[];
+  $("tks").className="tks"+(P.tickets.length>1?" two":"");
+  $("tks").innerHTML=P.tickets.map(t=>{
+    const m=new Set(t.marks),rows=ticket(t.code).rows;
+    const kinh=rows.some(r=>rowNums(r).every(n=>m.has(n)));
+    rows.forEach(r=>{const miss=rowNums(r).filter(n=>!m.has(n));if(miss.length===1)waits.push(miss[0])});
+    return tkHTML(t.code,n=>m.has(n),{tap:true,wait:true,remove:P.tickets.length>1,status:kinh?"Đã kinh!":""});
+  }).join("");
+  const w=[...new Set(waits)].sort((a,b)=>a-b);
+  $("pst").textContent=w.length?`Đang chờ: ${w.join(", ")}`:"Nghe người hô đọc số, chạm vào số đó trên tờ để đánh dấu. Chạm lần nữa để bỏ dấu.";
+  $("addT").disabled=P.tickets.length>=4;
+  save("loto-player",P);
+}
+function showKinh(code,i){
+  const nums=rowNums(ticket(code).rows[i]);
+  $("kinhRow").textContent=`Hàng ${i+1}: ${nums.join(" · ")}`;
+  $("kinhCode").textContent=code;
+  $("kinh").hidden=false;const b=$("kinh").querySelector(".box");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
+  try{navigator.vibrate&&navigator.vibrate([80,60,80,60,200])}catch(e){}
+  $("kinhOk").focus();
+}
+$("tks").addEventListener("click",e=>{
+  const rmB=e.target.closest("[data-rm]");
+  if(rmB){P.tickets=P.tickets.filter(t=>t.code!==rmB.dataset.rm);drawPlayer();return}
+  const c=e.target.closest("button[data-n]");if(!c)return;
+  const t=P.tickets.find(x=>x.code===c.dataset.code);if(!t)return;
+  const n=+c.dataset.n,m=new Set(t.marks);
+  if(m.has(n))m.delete(n);else{m.add(n);try{navigator.vibrate&&navigator.vibrate(10)}catch(err){}}
+  t.marks=[...m];
+  const rows=ticket(t.code).rows;
+  const done=rows.findIndex(r=>rowNums(r).includes(n)&&rowNums(r).every(x=>m.has(x)));
+  drawPlayer();
+  if(done>=0&&m.has(n))showKinh(t.code,done);
+});
+$("kinhOk").addEventListener("click",()=>{$("kinh").hidden=true});
+$("kinh").addEventListener("keydown",e=>{if(e.key==="Escape")$("kinh").hidden=true});
+$("addT").addEventListener("click",()=>{if(P.tickets.length<4){P.tickets.push({code:newCode(),marks:[],seen:[]});drawPlayer()}});
+$("newT").addEventListener("click",()=>{P.tickets=P.tickets.map(()=>({code:newCode(),marks:[],seen:[]}));drawPlayer()});
+let armedP=0;
+$("clearM").addEventListener("click",e=>{
+  const b=e.currentTarget;
+  if(!armedP){b.textContent="Bấm lần nữa để xóa hết dấu";armedP=setTimeout(()=>{armedP=0;b.textContent="Xóa dấu, chơi ván mới"},3500);return}
+  clearTimeout(armedP);armedP=0;b.textContent="Xóa dấu, chơi ván mới";P.tickets.forEach(t=>t.marks=[]);drawPlayer();
+});
+$("pcodeF").addEventListener("submit",e=>{
+  e.preventDefault();const code=norm($("pcode").value);
+  if(!valid(code)){$("perr").textContent="Mã tờ gồm 6 ký tự, ví dụ K7MP2Q.";return}
+  $("perr").textContent="";$("pcode").value="";
+  if(!P.tickets.some(t=>t.code===code)){if(P.tickets.length>=4)P.tickets.pop();P.tickets.unshift({code,marks:[],seen:[]})}
+  drawPlayer();
+});
+
+/* ---------- routes ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  $("v-home").hidden=!(h!=="ho"&&h!=="choi");$("v-ho").hidden=h!=="ho";$("v-choi").hidden=h!=="choi";
+  if(h!=="ho")stopAuto();
+  if(h==="ho")drawCaller();
+  if(h==="choi")drawPlayer();
+  scrollTo(0,0);awake();
+}
+addEventListener("hashchange",route);
+$("miniTk").innerHTML=tkHTML("TET27X",n=>[7,23,41,58,90,12].includes(n));
+route();
+
+/* ---------- offline ---------- */
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{$("off").textContent="Đã lưu, chơi được khi không có mạng"}).catch(()=>{$("off").textContent=""});
+}else $("off").textContent="";
+}
+</script>
+</body>
+</html>
