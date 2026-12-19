@@ -1,6 +1,6 @@
 // Lô tô Tết: keeps the game (and its AI voice clips) on the phone so it runs with no network.
 // The hash after the version is rewritten by tools/make_voice.py whenever the voice clips change.
-const CACHE = "loto-tet-v5-2bbef523";
+const CACHE = "loto-tet-v6-2bbef523";
 const CORE = ["./", "./index.html", "./phrases.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./fonts/oswald-digits.woff2"];
 
 async function audioFiles() {
@@ -18,7 +18,8 @@ async function audioFiles() {
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(CORE);
+    // cache:"reload" skips the browser's HTTP cache so a new version never stores an old page.
+    await c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })));
     // Voice clips are optional: cache what exists, never fail the install over them.
     await Promise.allSettled((await audioFiles()).map((u) => c.add(u)));
   })());

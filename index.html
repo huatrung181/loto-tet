@@ -96,6 +96,8 @@ footer a{color:var(--gold2)}
 .panel .ghost{color:var(--ink);border-color:var(--line)}
 .code{font:700 clamp(44px,10vw,64px)/1 "So",var(--f);letter-spacing:.12em;color:var(--red)}
 .verdict{font-size:20px;font-weight:800;margin:0 0 10px}
+.oldv{margin-top:6px;color:var(--red);font-weight:700}
+#upd{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;border:0;border-radius:999px;padding:12px 20px;font:700 15px var(--f);background:#1d1d1d;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .verdict.ok{color:var(--ok)}.verdict.no{color:var(--red)}
 #claims{display:grid;gap:8px;margin-bottom:12px}
 #claims div{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--gold) 22%,transparent);font-weight:600}
@@ -254,7 +256,7 @@ footer a{color:var(--gold2)}
     </div>
     <div class="panel" id="picker" hidden>
       <h3>Chọn tờ dò (tối đa 4 tờ)</h3>
-      <p class="note">Mỗi màu có 2 tờ với bộ số khác nhau. Tờ mờ là đã có người trong phòng lấy.</p>
+      <p class="note">Mỗi màu có 2 tờ, ghép lại đủ 90 số không trùng số nào, như bộ tờ in. Tờ mờ là đã có người trong phòng lấy.</p>
       <div class="chips" id="pickChips"></div>
       <div class="toolrow"><button id="pickDone" class="gold" type="button">Xong</button></div>
     </div>
@@ -286,41 +288,57 @@ const COLORS=[["Đỏ","#e53935"],["Cam","#f57c00"],["Vàng","#f2b705"],["Xanh c
 const SET=Array.from({length:32},(_,i)=>{const [name,c]=COLORS[i>>1];return {no:i+1,name,c}});
 const BANDS=["Phúc lộc đầy nhà","An khang thịnh vượng"];
 
-/* ticket numbers from a seed: identical on every device */
+/* ticket numbers from a seed: identical on every device.
+   Like printed sets: each colour is one "strip" of 6 blocks (3 rows x 9 columns, 15 numbers each)
+   that holds every number 1-90 exactly once. Sheet 1 of a colour is blocks 1-3, sheet 2 blocks 4-6,
+   so the two sheets of one colour never share a number. Each block has every column filled. */
+const SETV=2; // bump whenever sheet numbers change: players on another version are flagged
 function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const TK={};
-function ticket(no){
-  if(TK[no])return TK[no];
-  const r=rng(hash("LOTO-TET-"+no));
-  const pools=[...Array(9)].map((_,c)=>{const lo=c?c*10:1,hi=c===8?90:c*10+9,a=[];for(let n=lo;n<=hi;n++)a.push(n);
-    for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a});
-  const ptr=Array(9).fill(0),rows=[];
-  for(let b=0;b<3;b++){
-    let g=null,cnt=null;
-    for(let t=0;t<400&&!g;t++){
-      cnt=Array(9).fill(1);let ex=6;
-      while(ex){const c=Math.floor(r()*9);if(cnt[c]<3){cnt[c]++;ex--}}
-      const key=[...Array(9)].map(()=>r());
-      const order=[...Array(9).keys()].sort((x,y)=>cnt[y]-cnt[x]||key[x]-key[y]);
-      const gg=[0,1,2].map(()=>Array(9).fill(false)),rc=[0,0,0];let ok=true;
-      for(const c of order){
-        const rk=[r(),r(),r()];
-        const cand=[0,1,2].filter(i=>rc[i]<5).sort((x,y)=>rc[x]-rc[y]||rk[x]-rk[y]);
-        if(cand.length<cnt[c]){ok=false;break}
-        for(const i of cand.slice(0,cnt[c])){gg[i][c]=true;rc[i]++}
+const STRIP={},TK={};
+function strip(k){
+  if(STRIP[k])return STRIP[k];
+  const r=rng(hash("LOTO-TET-STRIP-"+k)),pick=a=>a[Math.floor(r()*a.length)];
+  const size=c=>c===0?9:c===8?11:10;
+  // 1) how many numbers of each column go to each block: 1-3 each, 15 per block
+  let cnt=null;
+  for(let t=0;t<2000&&!cnt;t++){
+    const m=[...Array(6)].map(()=>Array(9).fill(1)),need=Array(6).fill(6),key=[...Array(9)].map(()=>r());let ok=true;
+    // comparators only read precomputed values: a random comparator sorts differently on Safari and Chrome
+    for(const c of [...Array(9).keys()].sort((x,y)=>size(y)-size(x)||key[x]-key[y])){
+      for(let left=size(c)-6;left>0;left--){
+        const cand=[...Array(6).keys()].filter(b=>m[b][c]<3&&need[b]>0);
+        if(!cand.length){ok=false;break}
+        const top=Math.max(...cand.map(b=>need[b])),b=pick(cand.filter(b=>need[b]>=top-1));
+        m[b][c]++;need[b]--;
       }
-      if(ok&&rc.every(x=>x===5))g=gg;
+      if(!ok)break;
     }
-    const br=[0,1,2].map(()=>Array(9).fill(null));
-    for(let c=0;c<9;c++){
-      const nums=pools[c].slice(ptr[c],ptr[c]+cnt[c]).sort((x,y)=>x-y);ptr[c]+=cnt[c];
-      let k=0;for(let i=0;i<3;i++)if(g[i][c])br[i][c]=nums[k++];
-    }
-    rows.push(...br);
+    if(ok&&need.every(x=>x===0))cnt=m;
   }
-  return TK[no]=rows;
+  // 2) which cells of each block hold a number: 5 per row
+  const grid=cnt.map(cb=>{
+    for(let t=0;t<2000;t++){
+      const g=[0,1,2].map(()=>Array(9).fill(false)),rc=[0,0,0],key=cb.map(()=>r());let ok=true;
+      for(const c of [...Array(9).keys()].sort((x,y)=>cb[y]-cb[x]||key[x]-key[y])){
+        const rk=[r(),r(),r()],cand=[0,1,2].filter(i=>rc[i]<5).sort((x,y)=>rc[x]-rc[y]||rk[x]-rk[y]);
+        if(cand.length<cb[c]){ok=false;break}
+        for(const i of cand.slice(0,cb[c])){g[i][c]=true;rc[i]++}
+      }
+      if(ok&&rc.every(x=>x===5))return g;
+    }
+    throw new Error("layout");
+  });
+  // 3) deal each column's numbers, shuffled, into those cells (printed sheets do not sort columns)
+  const rows=[...Array(18)].map(()=>Array(9).fill(null));
+  for(let c=0;c<9;c++){
+    const lo=c?c*10:1,a=[];for(let n=lo;n<lo+size(c);n++)a.push(n);
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    let p=0;for(let b=0;b<6;b++)for(let i=0;i<3;i++)if(grid[b][i][c])rows[b*3+i][c]=a[p++];
+  }
+  return STRIP[k]=rows;
 }
+function ticket(no){const k=(no-1)>>1;return TK[no]||(TK[no]=strip(k+1).slice(((no-1)&1)*9,((no-1)&1)*9+9))}
 const rowNums=row=>row.filter(n=>n!=null);
 const winRows=(no,has)=>ticket(no).map((r,i)=>rowNums(r).every(has)?i:-1).filter(i=>i>=0);
 
@@ -440,7 +458,7 @@ document.addEventListener("visibilitychange",awake);
 let autoT=0,rolling=false,room=null,roomSt="wait",players={},pushT=0;
 $("board").innerHTML=Array.from({length:90},(_,i)=>`<i id="b${i+1}">${i+1}</i>`).join("");
 const takenAll=()=>{const now=Date.now(),s=new Set();for(const p of Object.values(players))if(now-p.at<95000)p.t.forEach(n=>s.add(n));return [...s]};
-function pushState(){clearTimeout(pushT);pushT=setTimeout(()=>{room&&room.send("state",{g:C.game,c:C.called,t:takenAll()})},250)}
+function pushState(){clearTimeout(pushT);pushT=setTimeout(()=>{room&&room.send("state",{g:C.game,c:C.called,t:takenAll(),v:SETV})},250)}
 function saveC(){save("loto2-caller",C)}
 function drawCaller(){
   const set=new Set(C.called),last=C.called[C.called.length-1];
@@ -459,15 +477,18 @@ function roomUI(){
   if(!C.room)return;
   $("roomCode").textContent=C.room;
   const now=Date.now(),act=Object.values(players).filter(p=>now-p.at<95000);
-  $("roomSt").innerHTML=stHTML(roomSt,roomSt==="ok"?` · ${act.length} máy, ${takenAll().length} tờ đang chơi`:"");
+  const old=act.filter(p=>p.old).length;
+  $("roomSt").innerHTML=stHTML(roomSt,roomSt==="ok"?` · ${act.length} máy, ${takenAll().length} tờ đang chơi`:"")+
+    (old||oldKinh?`<div class="oldv">${oldKinh?`Tờ ${oldKinh} vừa báo kinh từ máy còn bản tờ cũ (số khác bản này), không kiểm được. `:""}${old?`${old} máy đang dùng bản tờ cũ`:"Máy đó cần"}: tắt hẳn trang rồi mở lại để cập nhật.</div>`:"");
 }
+let oldKinh=0;
 function startRoom(){
-  if(room)room.close();players={};
+  if(room)room.close();players={};oldKinh=0;
   room=Room(C.room,(ev,p)=>{
     if(ev==="_joined")pushState();
-    if(ev==="hi"&&p.p){players[p.p]={t:(Array.isArray(p.t)?p.t:[]).filter(n=>n>=1&&n<=32),at:Date.now()};pushState();drawCaller()}
+    if(ev==="hi"&&p.p){players[p.p]={t:(Array.isArray(p.t)?p.t:[]).filter(n=>n>=1&&n<=32),at:Date.now(),old:p.v!==SETV};pushState();drawCaller()}
     if(ev==="bye"&&p.p){delete players[p.p];pushState();drawCaller()}
-    if(ev==="kinh"&&p.no>=1&&p.no<=32)claim(+p.no,true);
+    if(ev==="kinh"&&p.no>=1&&p.no<=32){if(p.v===SETV)claim(+p.no,true);else{oldKinh=+p.no;drawCaller()}}
   },s=>{roomSt=s;roomUI()});
 }
 setInterval(()=>{if(room){pushState();roomUI()}},20000);
@@ -526,7 +547,7 @@ if(!P.marks||typeof P.marks!=="object")P.marks={};
 let proom=null,pSt="wait",lastNew=0;
 const savP=()=>save("loto2-player",P);
 const marks=no=>new Set(P.marks[no]||[]);
-function hi(){proom&&proom.send("hi",{p:P.pid,t:P.mine})}
+function hi(){proom&&proom.send("hi",{p:P.pid,t:P.mine,v:SETV})}
 setInterval(()=>{if(proom)hi()},30000);
 function drawPlayer(){
   const calledSet=new Set(P.called),waits=[];
@@ -560,13 +581,14 @@ function checkKinh(no,n){
   P.sent.push(key);P.sent=P.sent.slice(-40);savP();
   $("kinhNo").textContent=`Tờ ${no}`;
   $("kinhRow").textContent=`${SET[no-1].name} · hàng ${i+1}: ${rowNums(rows[i]).join(" · ")}`;
-  const sent=proom&&proom.send("kinh",{p:P.pid,no,row:i,g:P.game});
+  const sent=proom&&proom.send("kinh",{p:P.pid,no,row:i,g:P.game,v:SETV});
   $("kinhMsg").textContent=sent?"Đã báo cho người hô, đang chờ kiểm tra…":`Hô to lên và đọc "Tờ số ${no}" cho người hô kiểm tra.`;
   $("kinh").hidden=false;const b=$("kinh").querySelector(".box");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   vib([80,60,80,60,200]);$("kinhOk").focus();
 }
 function applyState(p){
   if(!Array.isArray(p.c))return;
+  if(p.v!==SETV){$("pst").textContent="Máy người hô đang dùng bản tờ khác máy bạn nên số trên tờ không khớp. Hai bên tắt hẳn trang rồi mở lại để cùng cập nhật.";return}
   if(P.game&&p.g&&p.g!==P.game){P.marks={};P.sent=[];$("pst").textContent="Người hô đã bắt đầu ván mới."}
   P.game=p.g||P.game;
   const before=new Set(P.called);P.called=p.c.filter(n=>n>=1&&n<=90);P.taken=Array.isArray(p.t)?p.t:[];
@@ -631,7 +653,11 @@ addEventListener("hashchange",route);
 route();
 
 if("serviceWorker" in navigator&&location.protocol==="https:"){
-  navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{$("off").textContent="Đã lưu, chơi được khi không có mạng"}).catch(()=>{$("off").textContent=""});
+  // A new version finished downloading: offer to switch now (never reload by itself mid-game).
+  const offer=()=>{if($("upd"))return;const b=document.createElement("button");b.id="upd";b.textContent="Có bản mới, chạm để cập nhật";b.onclick=()=>location.reload();document.body.append(b)};
+  navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="activated"&&had)offer()})})});
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.ready.then(()=>{$("off").textContent="Đã lưu, chơi được khi không có mạng"}).catch(()=>{$("off").textContent=""});
 }else $("off").textContent="";
 }
 </script>
